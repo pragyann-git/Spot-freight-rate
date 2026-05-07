@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpotRate Guard | Freight Auction Console</title>
+    <meta
+      name="description"
+      content="Profit-aware spot freight auction dashboard using synthetic shipping market data."
+    >
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#dashboard" aria-label="SpotRate Guard home">
+          <span class="brand-mark">SR</span>
+          <span>
+            <strong>SpotRate</strong>
+            <small>Guard</small>
+          </span>
+        </a>
+
+        <nav class="side-nav" aria-label="Workspace">
+          <button class="nav-button is-active" type="button" data-view="dashboard">
+            <i data-lucide="radar"></i>
+            <span>Console</span>
+          </button>
+          <button class="nav-button" type="button" data-view="auction">
+            <i data-lucide="gavel"></i>
+            <span>Auction</span>
+          </button>
+          <button class="nav-button" type="button" data-view="dataset">
+            <i data-lucide="database"></i>
+            <span>Dataset</span>
+          </button>
+          <button class="nav-button" type="button" data-view="model">
+            <i data-lucide="brain-circuit"></i>
+            <span>Model</span>
+          </button>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="status-dot"></span>
+          <span>Synthetic lab mode</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <section class="workspace view is-active" id="dashboard" aria-labelledby="dashboard-title">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">Spot freight auction</p>
+              <h1 id="dashboard-title">Profit-aware bid console</h1>
+            </div>
+            <div class="top-actions" aria-label="Dashboard actions">
+              <button class="icon-button" type="button" id="resetButton" aria-label="Reset market inputs">
+                <i data-lucide="rotate-ccw"></i>
+              </button>
+              <button class="primary-button" type="button" id="simulateAuctionButton">
+                <i data-lucide="play"></i>
+                <span>Run Auction</span>
+              </button>
+            </div>
+          </header>
+
+          <div class="control-grid">
+            <form class="panel input-panel" id="pricingForm">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Market inputs</p>
+                  <h2>Booking scenario</h2>
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <label class="field">
+                  <span>Trade lane</span>
+                  <select id="routeSelect" name="route">
+                    <option value="asia_europe">Shanghai to Rotterdam</option>
+                    <option value="pacific">Singapore to Los Angeles</option>
+                    <option value="middle_east_africa">Jebel Ali to Mombasa</option>
+                    <option value="south_america_europe">Santos to Antwerp</option>
+                    <option value="us_asia">Houston to Busan</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Vessel class</span>
+                  <select id="vesselSelect" name="vessel">
+                    <option value="feeder">Feeder</option>
+                    <option value="handy">Handysize</option>
+                    <option value="panamax" selected>Panamax</option>
+                    <option value="neo_panamax">Neo-Panamax</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Customer charge (USD)</span>
+                  <input id="customerRateInput" name="customerRate" type="number" min="12000" max="90000" step="250">
+                </label>
+
+                <label class="field">
+                  <span>TEU volume</span>
+                  <input id="volumeInput" name="volume" type="number" min="120" max="3000" step="20" value="920">
+                </label>
+
+                <label class="field">
+                  <span>Competitors</span>
+                  <select id="competitorSelect" name="competitors">
+                    <option value="4">4 carriers</option>
+                    <option value="5" selected>5 carriers</option>
+                    <option value="6">6 carriers</option>
+                    <option value="7">7 carriers</option>
+                    <option value="8">8 carriers</option>
+                  </select>
+                </label>
+
+                <label class="field">
+                  <span>Departure day</span>
+                  <select id="daySelect" name="day">
+                    <option value="0">Sunday</option>
+                    <option value="1">Monday</option>
+                    <option value="2" selected>Tuesday</option>
+                    <option value="3">Wednesday</option>
+                    <option value="4">Thursday</option>
+                    <option value="5">Friday</option>
+                    <option value="6">Saturday</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="slider-grid">
+                <label class="slider-field">
+                  <span>Demand <strong id="demandValue">72%</strong></span>
+                  <input id="demandInput" name="demand" type="range" min="0" max="100" value="72">
+                </label>
+                <label class="slider-field">
+                  <span>Port congestion <strong id="congestionValue">48%</strong></span>
+                  <input id="congestionInput" name="congestion" type="range" min="0" max="100" value="48">
+                </label>
+                <label class="slider-field">
+                  <span>Weather risk <strong id="weatherValue">24%</strong></span>
+                  <input id="weatherInput" name="weather" type="range" min="0" max="100" value="24">
+                </label>
+                <label class="slider-field">
+                  <span>Bunker pressure <strong id="bunkerValue">56%</strong></span>
+                  <input id="bunkerInput" name="bunker" type="range" min="0" max="100" value="56">
+                </label>
+              </div>
+
+              <div class="segmented-block">
+                <span class="control-label">Bid posture</span>
+                <div class="segmented" role="radiogroup" aria-label="Bid posture">
+                  <label>
+                    <input type="radio" name="risk" value="conservative">
+                    <span>Conservative</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="risk" value="balanced" checked>
+                    <span>Balanced</span>
+                  </label>
+                  <label>
+                    <input type="radio" name="risk" value="aggressive">
+                    <span>Aggressive</span>
+                  </label>
+                </div>
+              </div>
+
+              <label class="switch-row">
+                <span>
+                  <strong>Profit lock</strong>
+                  <small>Keep minimum margin before bidding</small>
+                </span>
+                <input id="profitLockInput" type="checkbox" checked>
+              </label>
+            </form>
+
+            <section class="panel visual-panel" aria-labelledby="laneTitle">
+              <div class="route-heading">
+                <div>
+                  <p class="panel-kicker">Lane intelligence</p>
+                  <h2 id="laneTitle">Shanghai to Rotterdam</h2>
+                </div>
+                <span class="mini-badge" id="routeBadge">Asia-Europe</span>
+              </div>
+              <img
+                class="ship-visual"
+                src="assets/freight-console.svg"
+                alt="Container vessel, port cranes, and route analytics."
+              >
+              <div class="canvas-wrap">
+                <canvas id="priceCanvas" width="720" height="260" aria-label="Auction price ladder"></canvas>
+              </div>
+            </section>
+          </div>
+
+          <section class="kpi-grid" aria-label="Auction metrics">
+            <article class="kpi">
+              <span>Recommended bid</span>
+              <strong id="recommendedBid">$0</strong>
+              <small id="bidDelta">0% over clearing</small>
+            </article>
+            <article class="kpi">
+              <span>Win probability</span>
+              <strong id="winProbability">0%</strong>
+              <small id="thresholdPrice">Clearing $0</small>
+            </article>
+            <article class="kpi">
+              <span>Expected profit</span>
+              <strong id="expectedProfit">$0</strong>
+              <small id="profitMargin">0% margin</small>
+            </article>
+            <article class="kpi">
+              <span>Overpay avoided</span>
+              <strong id="savingsAmount">$0</strong>
+              <small id="capPrice">Cap $0</small>
+            </article>
+          </section>
+
+          <div class="decision-grid">
+            <section class="panel decision-panel" aria-labelledby="decisionTitle">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Decision</p>
+                  <h2 id="decisionTitle">Auction recommendation</h2>
+                </div>
+                <span class="decision-pill" id="actionPill">Bid</span>
+              </div>
+              <div class="decision-price" id="decisionPrice">$0</div>
+              <p class="decision-copy" id="decisionCopy">Bid is within the profit ceiling and near the simulated clearing threshold.</p>
+              <div class="guardrail-row">
+                <span>Clearing estimate</span>
+                <strong id="guardClearing">$0</strong>
+              </div>
+              <div class="guardrail-row">
+                <span>Do-not-cross price</span>
+                <strong id="guardCap">$0</strong>
+              </div>
+              <div class="guardrail-meter" aria-hidden="true">
+                <span id="guardFill"></span>
+              </div>
+            </section>
+
+            <section class="panel comparison-panel" aria-labelledby="comparisonTitle">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Scenario spread</p>
+                  <h2 id="comparisonTitle">Bid alternatives</h2>
+                </div>
+              </div>
+              <table class="compact-table">
+                <thead>
+                  <tr>
+                    <th>Strategy</th>
+                    <th>Bid</th>
+                    <th>Profit</th>
+                    <th>Signal</th>
+                  </tr>
+                </thead>
+                <tbody id="strategyTable"></tbody>
+              </table>
+            </section>
+          </div>
+        </section>
+
+        <section class="workspace view" id="auction" aria-labelledby="auction-title">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">Carrier market</p>
+              <h1 id="auction-title">Auction round</h1>
+            </div>
+            <button class="primary-button" type="button" id="auctionRefreshButton">
+              <i data-lucide="refresh-cw"></i>
+              <span>Refresh Round</span>
+            </button>
+          </header>
+
+          <section class="panel">
+            <div class="panel-header">
+              <div>
+                <p class="panel-kicker">Live simulation</p>
+                <h2 id="auctionSummary">5 carrier asks</h2>
+              </div>
+              <span class="mini-badge" id="auctionResultBadge">Ready</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Carrier</th>
+                    <th>Ask</th>
+                    <th>Distance from bid</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="auctionTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section class="workspace view" id="dataset" aria-labelledby="dataset-title">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">Synthetic rates</p>
+              <h1 id="dataset-title">Training sample</h1>
+            </div>
+            <button class="primary-button" type="button" id="downloadCsvButton">
+              <i data-lucide="download"></i>
+              <span>Download CSV</span>
+            </button>
+          </header>
+
+          <div class="dataset-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Rows generated</p>
+                  <h2 id="datasetCount">0 lane observations</h2>
+                </div>
+              </div>
+              <div class="canvas-wrap dataset-chart">
+                <canvas id="datasetCanvas" width="720" height="260" aria-label="Synthetic rate history"></canvas>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Sample table</p>
+                  <h2>Spot freight observations</h2>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Lane</th>
+                      <th>Clearing</th>
+                      <th>Bid</th>
+                      <th>Profit</th>
+                    </tr>
+                  </thead>
+                  <tbody id="datasetTable"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="workspace view" id="model" aria-labelledby="model-title">
+          <header class="topbar">
+            <div>
+              <p class="eyebrow">Notebook translation</p>
+              <h1 id="model-title">Pricing model</h1>
+            </div>
+          </header>
+
+          <div class="model-grid">
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Core guardrails</p>
+                  <h2>How the bid is chosen</h2>
+                </div>
+              </div>
+              <ol class="model-list">
+                <li>Estimate a market clearing price from simulated carrier asks.</li>
+                <li>Add a small risk-adjusted margin to avoid near misses.</li>
+                <li>Cap the bid at the do-not-cross price required for company profit.</li>
+                <li>Recommend passing when the profit lock blocks a viable bid.</li>
+              </ol>
+            </section>
+
+            <section class="panel formula-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Profit check</p>
+                  <h2>Do-not-cross formula</h2>
+                </div>
+              </div>
+              <code>cap = customer_charge - operating_cost - required_profit</code>
+              <code>recommended_bid = min(target_bid, cap, overpay_cap)</code>
+              <code>expected_profit = customer_charge - recommended_bid - operating_cost</code>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <div>
+                  <p class="panel-kicker">Data status</p>
+                  <h2>Synthetic only</h2>
+                </div>
+              </div>
+              <p class="model-copy">
+                The bundled CSV is generated from route, vessel, demand, congestion, weather, and fuel assumptions. It is suitable for a portfolio project and model demonstration, not for production procurement.
+              </p>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>
